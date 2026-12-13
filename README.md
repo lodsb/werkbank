@@ -36,10 +36,12 @@ procedures that energise the output belong to the project too.
   on every read. Fixed in `status()` (`query_bytes`), pinned by
   `tests/test_korad_status.py`. On that unit 0x20 means OVP/OCP *armed*.
 - `STATUS?` `mode` (CV/CC) is only meaningful while the output is on.
-- **OWON temperature: the thermocouple types sit under the RTD node** on
-  firmware V4.5.0 -- `CONF:TEMP:RTD KITS90` is a K-type thermocouple;
-  `configure_temperature()` reads FUNC? and the type back and raises if the
-  meter did not take it. ~20 readings/s, ~0.03 K noise; the absolute value
-  carries the cold-junction and adapter error (1-2 K), changes do not.
+- **OWON: every setter reads its setting back**, because `SYST:ERR?`
+  answers nothing and an ignored command looks like an accepted one. Found
+  that way on V4.5.0: K-type is `CONF:TEMP:RTD KITS90` (under the RTD
+  node), `RATE` takes S/M/F (not the manual's L) and is ignored in
+  temperature mode, and a K-type stall queues replies, which leaves a naive
+  retry one reading behind.
 
-Full protocol notes: `docs/korad-ka3005-serial-protocol.md`.
+Full protocol notes: `docs/korad-ka3005-serial-protocol.md`,
+`docs/owon-xdm1041-scpi.md`.
