@@ -108,6 +108,30 @@ class OwonXDM1041:
         self.write(f"CONF:RES {vrange}".strip())
         time.sleep(0.5)     # range hunting is slower than on volts
 
+    def function(self):
+        """The active function as the meter names it: 'VOLT', 'RES', 'TEMP', ..."""
+        return self.query("FUNC?").strip().strip('"')
+
+    def configure_temperature(self, sensor="KITS90", settle=1.5):
+        """Put the meter into temperature mode for `sensor`.
+
+        On firmware V4.5.0 the thermocouple types sit under the RTD node:
+        `CONF:TEMP:RTD KITS90` selects a K-type thermocouple (ITS-90 table)
+        and `TEMP:RTD:TYPE?` reads it back; `CONF:TEMP:THER ...` is not
+        answered. Verified by reading both back, so a firmware that files it
+        elsewhere raises here instead of silently measuring volts.
+
+        The reading is in the unit the meter displays (degrees C as shipped).
+        Cold-junction compensation uses the meter's own temperature, and a
+        thermocouple-to-banana adapter adds junctions at the terminals, so an
+        absolute offset of 1-2 K is normal; changes are good to a few 10 mK.
+        """
+        self.write(f"CONF:TEMP:RTD {sensor}", settle=settle)
+        func, kind = self.function(), self.query("TEMP:RTD:TYPE?").strip()
+        if func != "TEMP" or kind.upper() != sensor.upper():
+            raise RuntimeError(f"temperature mode not taken: FUNC? {func!r}, "
+                               f"TEMP:RTD:TYPE? {kind!r} (wanted TEMP / {sensor})")
+
     def read_value(self):
         """Read in whatever mode the meter is currently in.
 
@@ -126,6 +150,10 @@ class OwonXDM1041:
 
     def read_vdc(self):
         """Return the present DC voltage as a float (volts)."""
+        return self.read_value()
+
+    def read_temperature(self):
+        """The present temperature (after configure_temperature)."""
         return self.read_value()
 
     def close(self):
@@ -147,7 +175,7 @@ class OwonXDM1041:
         Returns (instrument, Detected). Raises if not found. `exclude` is a
         list of ports to leave untouched (e.g. a parallel project's port).
         """
-        from instruments import find_owon
+        from .instruments import find_owon
         d = find_owon(exclude=exclude)
         if d is None:
             raise RuntimeError(

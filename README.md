@@ -36,5 +36,10 @@ procedures that energise the output belong to the project too.
   on every read. Fixed in `status()` (`query_bytes`), pinned by
   `tests/test_korad_status.py`. On that unit 0x20 means OVP/OCP *armed*.
 - `STATUS?` `mode` (CV/CC) is only meaningful while the output is on.
+- **OWON temperature: the thermocouple types sit under the RTD node** on
+  firmware V4.5.0 -- `CONF:TEMP:RTD KITS90` is a K-type thermocouple;
+  `configure_temperature()` reads FUNC? and the type back and raises if the
+  meter did not take it. ~20 readings/s, ~0.03 K noise; the absolute value
+  carries the cold-junction and adapter error (1-2 K), changes do not.
 
 Full protocol notes: `docs/korad-ka3005-serial-protocol.md`.
